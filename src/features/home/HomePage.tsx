@@ -45,6 +45,7 @@ function Home({ settings, records }: { settings: BudgetSettings; records: Budget
   const [sheet, setSheet] = useState<SheetState | null>(null)
   const today = todayIso()
   const cur = settings.currency
+  const monthRecordsCount = records.filter((r) => monthKey(r.dateFrom) === monthKey(today)).length
   const fromBank = settings.balanceSource === 'bank'
   useBankAutoRefresh(fromBank)
   const bank = useBankStatus()
@@ -156,6 +157,17 @@ function Home({ settings, records }: { settings: BudgetSettings; records: Budget
           {icons.chevron}
         </Link>
       )}
+
+      <Link
+        to="/month"
+        className="flex min-h-11 items-center gap-3 rounded-2xl bg-warn-soft px-4 py-3.5 text-warn-ink no-underline"
+      >
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-warn text-sm font-bold text-card">
+          {monthRecordsCount}
+        </span>
+        <span className="grow text-[15px] font-medium">{t('home.monthOverview')}</span>
+        {icons.chevron}
+      </Link>
 
       {f.points.length === 0 ? (
         <Card className="p-5 text-[15px] leading-relaxed text-muted">{t('home.empty')}</Card>
