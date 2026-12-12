@@ -48,6 +48,16 @@ describe('forecast: examples from the spec (Miro doc 02)', () => {
     expect(f.final.total).toBe(910)
   })
 
+  it('critical threshold equality triggers critical level', () => {
+    const f = forecast({
+      today: '2026-10-01',
+      settings: { ...settings, warningBalance: 900, criticalBalance: 600 },
+      records: [rec('expense', 400, '2026-10-01')],
+    })
+    expect(f.points[0].endLevel).toBe('critical')
+    expect(f.final.level).toBe('critical')
+  })
+
   it('example 4: thresholds', () => {
     const f = forecast({
       today: '2026-10-01',
