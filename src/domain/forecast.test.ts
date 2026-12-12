@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyBalances, forecast, lowestUntilNextIncome, type ForecastSettings } from './forecast.ts'
+import { dailyBalances, forecast, levelOf, lowestUntilNextIncome, type ForecastSettings } from './forecast.ts'
 import type { BudgetRecord } from './records.ts'
 
 const settings: ForecastSettings = {
@@ -56,6 +56,43 @@ describe('forecast: examples from the spec (Miro doc 02)', () => {
     })
     expect(f.points.map((p) => p.level)).toEqual(['ok', 'warning'])
     expect(f.final.level).toBe('ok')
+  })
+})
+
+describe('levelOf: threshold boundaries', () => {
+  const t = { warningBalance: 900, criticalBalance: 500 }
+
+  it('a balance equal to the critical level is critical', () => {
+    expect(levelOf(500, t)).toBe('critical')
+    expect(levelOf(499, t)).toBe('critical')
+  })
+
+  it('a balance equal to the warning level is warning', () => {
+    expect(levelOf(501, t)).toBe('warning')
+    expect(levelOf(900, t)).toBe('warning')
+    expect(levelOf(901, t)).toBe('ok')
+  })
+
+  it('critical wins when both levels are equal', () => {
+    expect(levelOf(500, { warningBalance: 500, criticalBalance: 500 })).toBe('critical')
+  })
+
+  it('forecast marks a day landing exactly on the critical level as critical', () => {
+    const f = forecast({
+      today: '2026-10-01',
+      settings: { balance: 800, dailyExpenses: 0, warningBalance: 900, criticalBalance: 500, scaleMonths: 1 },
+      records: [rec('expense', 300, '2026-10-03')],
+    })
+    expect(f.final).toMatchObject({ total: 500, level: 'critical' })
+  })
+
+  it('lowestUntilNextIncome reports critical with zero headroom at the critical level', () => {
+    const low = lowestUntilNextIncome({
+      today: '2026-10-03',
+      settings: { balance: 800, dailyExpenses: 0, warningBalance: 900, criticalBalance: 500, scaleMonths: 1 },
+      records: [rec('expense', 300, '2026-10-05')],
+    })
+    expect(low).toMatchObject({ balance: 500, headroom: 0, level: 'critical' })
   })
 })
 
