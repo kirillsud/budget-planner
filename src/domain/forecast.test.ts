@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyBalances, forecast, lowestUntilNextIncome, type ForecastSettings } from './forecast.ts'
+import { dailyBalances, forecast, lowestUntilNextIncome, levelOf, type ForecastSettings } from './forecast.ts'
 import type { BudgetRecord } from './records.ts'
 
 const settings: ForecastSettings = {
@@ -56,6 +56,52 @@ describe('forecast: examples from the spec (Miro doc 02)', () => {
     })
     expect(f.points.map((p) => p.level)).toEqual(['ok', 'warning'])
     expect(f.final.level).toBe('ok')
+  })
+})
+
+describe('forecast: threshold boundaries', () => {
+  const s: ForecastSettings = { balance: 1000, dailyExpenses: 0, warningBalance: 500, criticalBalance: 200, scaleMonths: 1 }
+
+  it('levelOf: balance equal to the critical threshold is critical', () => {
+    expect(levelOf(200, s)).toBe('critical')
+  })
+
+  it('levelOf: balance between critical and warning is warning', () => {
+    expect(levelOf(300, s)).toBe('warning')
+  })
+
+  it('levelOf: balance equal to the warning threshold is warning', () => {
+    expect(levelOf(500, s)).toBe('warning')
+  })
+
+  it('levelOf: balance above the warning threshold is ok', () => {
+    expect(levelOf(501, s)).toBe('ok')
+  })
+
+  it('levelOf: balance below the critical threshold is critical', () => {
+    expect(levelOf(199, s)).toBe('critical')
+  })
+
+  it('forecast: an end-of-day balance equal to the critical threshold is critical', () => {
+    // 1000 - 800 = 200 == criticalBalance, so endTotal lands exactly on the threshold
+    const f = forecast({
+      today: '2026-10-01',
+      settings: s,
+      records: [rec('expense', 800, '2026-10-02')],
+    })
+    expect(f.points[0].endTotal).toBe(200)
+    expect(f.points[0].endLevel).toBe('critical')
+  })
+
+  it('lowestUntilNextIncome: lowest balance equal to the critical threshold is critical', () => {
+    // Lowest end-of-day balance before the income is 200 == criticalBalance
+    const low = lowestUntilNextIncome({
+      today: '2026-10-01',
+      settings: s,
+      records: [rec('expense', 800, '2026-10-02'), rec('income', 5000, '2026-10-05')],
+    })
+    expect(low?.balance).toBe(200)
+    expect(low?.level).toBe('critical')
   })
 })
 
