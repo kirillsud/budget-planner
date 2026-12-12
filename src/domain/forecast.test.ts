@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyBalances, forecast, lowestUntilNextIncome, type ForecastSettings } from './forecast.ts'
+import { dailyBalances, forecast, lowestUntilNextIncome, levelOf, type ForecastSettings } from './forecast.ts'
 import type { BudgetRecord } from './records.ts'
 
 const settings: ForecastSettings = {
@@ -87,6 +87,33 @@ describe('forecast: periods', () => {
     const f = forecast({ today: '2026-10-01', settings, records: [rec('expense', 10, '2026-12-01')] })
     expect(f.points).toEqual([])
     expect(f.final).toEqual({ date: '2026-10-01', total: 1000, level: 'ok' })
+  })
+})
+
+describe('levelOf', () => {
+  it('returns critical when balance equals criticalBalance', () => {
+    const settings = { warningBalance: 100, criticalBalance: 0 }
+    expect(levelOf(0, settings)).toBe('critical')
+  })
+
+  it('returns critical when balance is below criticalBalance', () => {
+    const settings = { warningBalance: 100, criticalBalance: 0 }
+    expect(levelOf(-10, settings)).toBe('critical')
+  })
+
+  it('returns warning when balance is between warning and critical', () => {
+    const settings = { warningBalance: 100, criticalBalance: 0 }
+    expect(levelOf(50, settings)).toBe('warning')
+  })
+
+  it('returns warning when balance equals warningBalance', () => {
+    const settings = { warningBalance: 100, criticalBalance: 0 }
+    expect(levelOf(100, settings)).toBe('warning')
+  })
+
+  it('returns ok when balance is above warningBalance', () => {
+    const settings = { warningBalance: 100, criticalBalance: 0 }
+    expect(levelOf(150, settings)).toBe('ok')
   })
 })
 
