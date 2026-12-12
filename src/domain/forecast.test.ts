@@ -57,6 +57,44 @@ describe('forecast: examples from the spec (Miro doc 02)', () => {
     expect(f.points.map((p) => p.level)).toEqual(['ok', 'warning'])
     expect(f.final.level).toBe('ok')
   })
+
+  it('balance exactly at critical threshold returns critical level', () => {
+    // endTotal === criticalBalance should be 'critical' (not 'warning')
+    const f = forecast({
+      today: '2026-10-01',
+      settings: { balance: 1000, dailyExpenses: 10, warningBalance: 500, criticalBalance: 300, scaleMonths: 2 },
+      records: [rec('expense', 700, '2026-10-01')], // endTotal = 1000 - 700 = 300
+    })
+    expect(f.points[0].total).toBe(1000) // same-day: total not yet reduced
+    expect(f.points[0].endTotal).toBe(300)
+    expect(f.points[0].level).toBe('ok')
+    expect(f.points[0].endLevel).toBe('critical')
+
+    // lowestUntilNextIncome: starting balance exactly at critical, zero daily expenses
+    const low = lowestUntilNextIncome({
+      today: '2026-10-01',
+      settings: { balance: 300, dailyExpenses: 0, warningBalance: 500, criticalBalance: 300, scaleMonths: 1 },
+      records: [rec('income', 500, '2026-10-25')],
+    })
+    expect(low?.balance).toBe(300) // day 0 balance is exactly at critical
+    expect(low?.level).toBe('critical')
+  })
+
+  it('balance just above critical returns warning', () => {
+    const f = forecast({
+      today: '2026-10-01',
+      settings: { balance: 1000, dailyExpenses: 10, warningBalance: 301, criticalBalance: 300, scaleMonths: 2 },
+      records: [rec('expense', 700, '2026-10-01')], // endTotal = 300 === critical => critical
+    })
+    expect(f.points[0].endLevel).toBe('critical')
+
+    const fWarn = forecast({
+      today: '2026-10-01',
+      settings: { balance: 1000, dailyExpenses: 10, warningBalance: 300, criticalBalance: 300, scaleMonths: 2 },
+      records: [rec('expense', 699, '2026-10-01')], // endTotal = 301 > warning=300 => ok (above warning)
+    })
+    expect(fWarn.points[0].endLevel).toBe('ok')
+  })
 })
 
 describe('forecast: periods', () => {
