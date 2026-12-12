@@ -123,7 +123,7 @@ function Home({ settings, records }: { settings: BudgetSettings; records: Budget
               {money(lowest.balance, cur, locale)}
             </span>
             <span className="text-[15px] leading-snug">
-              {lowest.headroom >= 0
+              {lowest.headroom > 0
                 ? t('home.headroom', {
                     amount: money(lowest.headroom, cur, locale),
                     critical: money(settings.criticalBalance, cur, locale),

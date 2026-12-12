@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyBalances, forecast, lowestUntilNextIncome, type ForecastSettings } from './forecast.ts'
+import { dailyBalances, forecast, lowestUntilNextIncome, levelOf, type ForecastSettings } from './forecast.ts'
 import type { BudgetRecord } from './records.ts'
 
 const settings: ForecastSettings = {
@@ -126,5 +126,39 @@ describe('dailyBalances and lowestUntilNextIncome', () => {
     const low = lowestUntilNextIncome({ today: '2026-10-03', settings: s, records: [rec('expense', 100, '2026-10-05')] })
     expect(low?.nextIncomeDate).toBeNull()
     expect(low?.date).toBe('2026-11-02')
+  })
+})
+
+describe('levelOf thresholds', () => {
+  const s = { warningBalance: 800, criticalBalance: 300 }
+  it('a total equal to the critical threshold is critical', () => {
+    expect(levelOf(300, s)).toBe('critical')
+  })
+  it('a total below the critical threshold is critical', () => {
+    expect(levelOf(299, s)).toBe('critical')
+  })
+  it('a total between critical and warning is warning', () => {
+    expect(levelOf(500, s)).toBe('warning')
+  })
+  it('a total equal to the warning threshold is warning', () => {
+    expect(levelOf(800, s)).toBe('warning')
+  })
+  it('a total above the warning threshold is ok', () => {
+    expect(levelOf(801, s)).toBe('ok')
+  })
+})
+
+describe('critical boundary in forecast', () => {
+  const s: ForecastSettings = { balance: 1000, dailyExpenses: 0, warningBalance: 800, criticalBalance: 300, scaleMonths: 1 }
+  it('a day whose end-of-day balance equals the critical threshold is critical', () => {
+    const f = forecast({ today: '2026-10-01', settings: s, records: [rec('expense', 700, '2026-10-05')] })
+    expect(f.points[0].endTotal).toBe(300)
+    expect(f.points[0].endLevel).toBe('critical')
+  })
+  it('the lowest point equal to the critical threshold is critical with zero headroom', () => {
+    const low = lowestUntilNextIncome({ today: '2026-10-01', settings: { ...s, balance: 300 }, records: [] })
+    expect(low?.balance).toBe(300)
+    expect(low?.headroom).toBe(0)
+    expect(low?.level).toBe('critical')
   })
 })
