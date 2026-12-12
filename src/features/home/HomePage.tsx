@@ -103,11 +103,11 @@ function Home({ settings, records }: { settings: BudgetSettings; records: Budget
           </Link>
         </div>
         <Link
-          to="/settings"
-          aria-label={t('home.settings')}
+          to="/month"
+          aria-label={t('month.title')}
           className="flex size-11 items-center justify-center rounded-full border border-line bg-card text-ink"
         >
-          {icons.gear}
+          {icons.chevron}
         </Link>
       </header>
 
