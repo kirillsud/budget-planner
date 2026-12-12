@@ -200,6 +200,14 @@ function Home({ settings, records }: { settings: BudgetSettings; records: Budget
         </p>
       )}
 
+      <Link
+        to="/month"
+        className="mt-4 flex min-h-11 items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3.5 text-accent-ink no-underline"
+      >
+        <span className="grow text-[15px] font-medium">{t('month.title')}</span>
+        {icons.chevron}
+      </Link>
+
       <div className="pointer-events-none fixed inset-x-0 bottom-0 mx-auto flex max-w-xl justify-end gap-2 px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
