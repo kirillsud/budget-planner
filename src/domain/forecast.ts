@@ -37,7 +37,7 @@ export interface Forecast {
 }
 
 export function levelOf(total: Cents, s: Pick<ForecastSettings, 'warningBalance' | 'criticalBalance'>): Level {
-  if (total < s.criticalBalance) return 'critical'
+  if (total <= s.criticalBalance) return 'critical'
   if (total <= s.warningBalance) return 'warning'
   return 'ok'
 }
