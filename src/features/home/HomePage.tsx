@@ -157,6 +157,14 @@ function Home({ settings, records }: { settings: BudgetSettings; records: Budget
         </Link>
       )}
 
+      <Link
+        to="/month"
+        className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3.5 text-ink no-underline"
+      >
+        <span className="grow text-[15px] font-medium">{t('month.title')}</span>
+        {icons.chevron}
+      </Link>
+
       {f.points.length === 0 ? (
         <Card className="p-5 text-[15px] leading-relaxed text-muted">{t('home.empty')}</Card>
       ) : (
